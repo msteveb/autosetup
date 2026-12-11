@@ -47,39 +47,42 @@ proc pkg-config-init {{required 1}} {
 		msg-result $version
 		define PKG_CONFIG_VERSION $version
 
-		set found 1
+		# If PKG_CONFIG_xxx are already set, we assume that the user knows what they are doing and don't override them.
+		if {![is-defined PKG_CONFIG_PATH]} {
+			set found 1
 
-		if {[opt-str sysroot o]} {
-			define SYSROOT [file-normalize $o]
-			msg-result "Using specified sysroot [get-define SYSROOT]"
-		} elseif {[get-define build] ne [get-define host]} {
-			if {[catch {exec-with-stderr {*}[get-define CC] -print-sysroot} result errinfo] == 0} {
-				# Use the compiler sysroot, if there is one
-				define SYSROOT $result
-				msg-result "Found compiler sysroot $result"
-			} else {
-				configlog "[get-define CC] -print-sysroot: $result"
-				set msg "pkg-config: Cross compiling, but no compiler sysroot and no --sysroot supplied"
-				if {$required} {
-					user-error $msg
+			if {[opt-str sysroot o]} {
+				define SYSROOT [file-normalize $o]
+				msg-result "Using specified sysroot [get-define SYSROOT]"
+			} elseif {[get-define build] ne [get-define host]} {
+				if {[catch {exec-with-stderr {*}[get-define CC] -print-sysroot} result errinfo] == 0} {
+					# Use the compiler sysroot, if there is one
+					define SYSROOT $result
+					msg-result "Found compiler sysroot $result"
 				} else {
-					msg-result $msg
+					configlog "[get-define CC] -print-sysroot: $result"
+					set msg "pkg-config: Cross compiling, but no compiler sysroot and no --sysroot supplied"
+					if {$required} {
+						user-error $msg
+					} else {
+						msg-result $msg
+					}
+					set found 0
 				}
-				set found 0
 			}
-		}
-		if {[is-defined SYSROOT]} {
-			set sysroot [get-define SYSROOT]
+			if {[is-defined SYSROOT]} {
+				set sysroot [get-define SYSROOT]
 
-			# XXX: It's possible that these should be set only when invoking pkg-config
-			global env
-			set env(PKG_CONFIG_DIR) ""
-			# Supposedly setting PKG_CONFIG_LIBDIR means that PKG_CONFIG_PATH is ignored,
-			# but it doesn't seem to work that way in practice
-			set env(PKG_CONFIG_PATH) ""
-			# Do we need to try /usr/local as well or instead?
-			set env(PKG_CONFIG_LIBDIR) $sysroot/usr/lib/pkgconfig:$sysroot/usr/share/pkgconfig
-			set env(PKG_CONFIG_SYSROOT_DIR) $sysroot
+				# XXX: It's possible that these should be set only when invoking pkg-config
+				global env
+				set env(PKG_CONFIG_DIR) ""
+				# Supposedly setting PKG_CONFIG_LIBDIR means that PKG_CONFIG_PATH is ignored,
+				# but it doesn't seem to work that way in practice
+				set env(PKG_CONFIG_PATH) ""
+				# Do we need to try /usr/local as well or instead?
+				set env(PKG_CONFIG_LIBDIR) $sysroot/usr/lib/pkgconfig:$sysroot/usr/share/pkgconfig
+				set env(PKG_CONFIG_SYSROOT_DIR) $sysroot
+			}
 		}
 	}
 	define HAVE_PKG_CONFIG $found
