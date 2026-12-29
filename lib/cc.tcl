@@ -561,6 +561,9 @@ proc cctest {args} {
 			configlog $lines
 			configlog "============"
 		}
+		file delete $src
+		file delete $tmp
+		file delete -force ${tmp}.dSYM
 		return $ok
 	}
 
@@ -584,6 +587,7 @@ proc cctest {args} {
 	}
 	file delete $src
 	file delete $tmp
+	file delete -force ${tmp}.dSYM
 
 	# cache it
 	set ::cc_cache($cmdline,$lines) $ok
